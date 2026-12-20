@@ -14,5 +14,6 @@ The encoder works on the whole line at once with big-integer (SWAR)
 arithmetic: adjacent-byte XOR marks run starts, a parallel counter adds
 one digit increment per extra letter in each run (capped, with long runs
 patched afterwards), and a zero-deleting translate compacts the
-letter/digit template into the answer. No per-letter Python loop and no
-imports beyond `os`.
+letter/digit template into the answer; long lines with very few runs
+instead locate run starts directly with `bytes.find`. No per-letter
+Python loop on the dense path and no imports beyond `os`.

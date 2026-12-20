@@ -24,7 +24,8 @@ import os
 #
 # Output template: letter/digit byte pairs for every position, with
 # continuation pairs zeroed; deleting the zero bytes compacts it to
-# exactly the run letters and their counts.
+# exactly the run letters and their counts.  Long lines with very few
+# runs skip all that and locate run starts with bytes.find instead.
 
 _NUM = [str(i).encode() for i in range(100)]
 
@@ -59,6 +60,24 @@ else:
         out = bytearray(2 * n)
         out[0::2] = data
         out[1::2] = b"1" * n
+    elif n >= 300000 and s01.bit_count() * 12 <= n:
+        # Few runs on a long line: locating each start with bytes.find
+        # (a C scan) beats the digit rounds, template and patching
+        # below, whose cost is proportional to n however few runs
+        # there are.  The bit_count gate costs well under a
+        # millisecond when it does not trigger.
+        sb = s01.to_bytes(n)
+        find = sb.find
+        pieces = []
+        append = pieces.append
+        p = find(b"\x01")
+        while p != -1:
+            q = find(b"\x01", p + 1)
+            length = (n if q == -1 else q) - p
+            append(data[p:p + 1] +
+                   (_NUM[length] if length < 100 else str(length).encode()))
+            p = q
+        out = b"".join(pieces)
     else:
         D = s01 * 49  # '1' at starts, 0 elsewhere
         M = s01
